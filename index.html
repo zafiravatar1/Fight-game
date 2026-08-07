@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MJ Rhythm Fighter - Dead as Disco Edition</title>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Teko:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: #040406;
+      color: #ffffff;
+      font-family: 'Teko', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .game-container {
+      position: relative;
+      width: 100%;
+      max-width: 850px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* HUD Header */
+    .hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 15px;
+      background: rgba(12, 12, 18, 0.95);
+      border: 2px solid rgba(255, 0, 51, 0.6);
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 0 25px rgba(255, 0, 51, 0.4);
+    }
+
+    .fighter-hud {
+      display: flex;
+      flex-direction: column;
+      width: 42%;
+    }
+
+    .fighter-name {
+      font-size: 1.3rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #ffd700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .health-bar-bg {
+      width: 100%;
+      height: 18px;
+      background: #111;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .health-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff0033, #ff5500);
+      box-shadow: 0 0 10px #ff0033;
+      transition: width 0.2s ease;
+    }
+
+    .crit-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #111;
+      border: 1px solid #ff0033;
+      border-radius: 3px;
+      margin-top: 5px;
+      overflow: hidden;
+    }
+
+    .crit-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffd700, #ff0033);
+      box-shadow: 0 0 12px #ffd700;
+      transition: width 0.1s linear;
+    }
+
+    .vs-logo {
+      font-family: 'Permanent Marker', cursive;
+      font-size: 2.2rem;
+      color: #ff0033;
+      text-shadow: 0 0 15px rgba(255, 0, 51, 0.9);
+    }
+
+    /* Canvas Arena */
+    canvas {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #06060a;
+      border-left: 2px solid rgba(255, 0, 51, 0.6);
+      border-right: 2px solid rgba(255, 0, 51, 0.6);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+      cursor: pointer;
+    }
+
+    /* Rhythm Indicator Bar */
+    .beat-container {
+      width: 100%;
+      height: 35px;
+      background: rgba(15, 15, 22, 0.95);
+      border: 2px solid rgba(255, 0, 51, 0.5);
+      border-top: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .beat-target {
+      position: absolute;
+      width: 40px;
+      height: 100%;
+      border-left: 3px solid #ffd700;
+      border-right: 3px solid #ffd700;
+      background: rgba(255, 215, 0, 0.15);
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+    }
+
+    /* Controls Overlay */
+    .mobile-controls {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 15px;
+      background: rgba(10, 10, 15, 0.95);
+      border: 2px solid rgba(255, 0, 51, 0.4);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+    }
+
+    .dpad, .actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn-ctrl {
+      background: linear-gradient(145deg, #1f1f2a, #111118);
+      border: 1px solid rgba(255, 0, 51, 0.6);
+      color: #ffffff;
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      font-family: 'Teko', sans-serif;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    }
+
+    .btn-ctrl:active {
+      background: #ff0033;
+      transform: scale(0.92);
+    }
+
+    .btn-crit {
+      border-color: #ffd700;
+      color: #ffd700;
+      font-weight: bold;
+    }
+
+    .instructions {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #888899;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <!-- HUD Header -->
+    <div class="hud">
+      <div class="fighter-hud">
+        <div class="fighter-name">
+          <span id="p1NameDisplay">MJ (BAD Era)</span>
+          <span id="critStatus" style="font-size:0.8rem; color:#ffd700;">CRIT: 0%</span>
+        </div>
+        <div class="health-bar-bg"><div class="health-bar-fill" id="p1Health"></div></div>
+        <div class="crit-bar-bg"><div class="crit-bar-fill" id="p1Crit"></div></div>
+      </div>
+
+      <div class="vs-logo">VS</div>
+
+      <div class="fighter-hud">
+        <div class="fighter-name"><span style="color:#aaa;">Shadow Brawler</span></div>
+        <div class="health-bar-bg"><div class="health-bar-fill" id="p2Health"></div></div>
+      </div>
+    </div>
+
+    <!-- Canvas Arena & Select Screen -->
+    <canvas id="stage" width="800" height="420"></canvas>
+
+    <!-- Rhythm Beat Indicator -->
+    <div class="beat-container">
+      <div class="beat-target"></div>
+      <span id="rhythmText" style="position:absolute; font-weight:700; color:#ffd700; font-size:1rem; letter-spacing:2px; text-shadow:0 0 10px #ffd700;">PILIH OUTFIT DULU!</span>
+    </div>
+
+    <!-- Controls Overlay -->
+    <div class="mobile-controls">
+      <div class="dpad">
+        <button class="btn-ctrl" id="btnLeft">⌃</button>
+        <button class="btn-ctrl" id="btnDown">⌄</button>
+        <button class="btn-ctrl" id="btnRight">></button>
+        <button class="btn-ctrl" id="btnJump" style="margin-left:5px; border-color:#ffd700;">^</button>
+      </div>
+      <div class="actions">
+        <button class="btn-ctrl" id="btnPunch">🥊</button>
+        <button class="btn-ctrl btn-crit" id="btnCrit">⚡️</button>
+      </div>
+    </div>
+
+    <div class="instructions">
+      Laptop: <b>WASD</b> (Jalan) | <b>Space</b> (Lompat) | <b>Q</b> (Beat Punch) | <b>E</b> (Critical Boost) | Tekan <b>1/2/3</b> di Menu Select
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const GRAVITY = 0.65;
+    let inSelectScreen = true; // State layar pilih karakter
+    let gameOver = false;
+    let audioCtx = null;
+    let bgOscillator = null;
+    let bgGainNode = null;
+
+    let beatProgress = 0;
+    let beatSpeed = 0.018;
+
+    // Data Pakaian MJ
+    const OUTFITS = [
+      { id: 'bad', name: 'BAD ERA', colorPrimary: '#111116', colorAccent: '#ff0033', critColor: 'rgba(255, 215, 0, 0.8)' },
+      { id: 'smooth', name: 'SMOOTH CRIMINAL', colorPrimary: '#ffffff', colorAccent: '#1e3c72', critColor: 'rgba(0, 210, 255, 0.8)' },
+      { id: 'thriller', name: 'THRILLER', colorPrimary: '#cc0000', colorAccent: '#111111', critColor: 'rgba(50, 255, 50, 0.8)' }
+    ];
+
+    let selectedOutfit = OUTFITS[0]; // Default BAD Era
+
+    // Rematch Button Dimensions
+    const btnBox = { x: 300, y: 250, width: 200, height: 50 };
+
+    // Select Cards Dimensions
+    const cards = [
+      { x: 50, y: 120, width: 210, height: 230, outfit: OUTFITS[0] },
+      { x: 295, y: 120, width: 210, height: 230, outfit: OUTFITS[1] },
+      { x: 540, y: 120, width: 210, height: 230, outfit: OUTFITS[2] }
+    ];
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        startSynthBGM();
+      }
+    }
+
+    function startSynthBGM() {
+      try {
+        bgOscillator = audioCtx.createOscillator();
+        bgGainNode = audioCtx.createGain();
+        bgOscillator.type = 'sawtooth';
+        bgOscillator.frequency.setValueAtTime(70, audioCtx.currentTime);
+        bgGainNode.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        bgOscillator.connect(bgGainNode);
+        bgGainNode.connect(audioCtx.destination);
+        bgOscillator.start();
+      } catch(e) {}
+    }
+
+    function stopSynthBGM() {
+      if (bgGainNode && audioCtx) {
+        try {
+          bgGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+          if (bgOscillator) bgOscillator.stop();
+        } catch(e) {}
+      }
+    }
+
+    function playAudioSFX(type) {
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'shamone') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.38);
+          gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.38);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.38);
+        } else if (type === 'oww') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(850, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(280, audioCtx.currentTime + 0.4);
+          gain.gain.setValueAtTime(0.7, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.4);
+        } else if (type === 'perfect') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+          gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.15);
+        } else if (type === 'crit') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.5);
+          gain.gain.setValueAtTime(0.7, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.5);
+        }
+      } catch(e) {}
+    }
+
+    // Fighter Class
+    class Fighter {
+      constructor({ x, y, isMJ = false }) {
+        this.startX = x;
+        this.startY = y;
+        this.x = x;
+        this.y = y;
+        this.width = 45;
+        this.height = 110;
+        this.velocity = { x: 0, y: 0 };
+        this.isMJ = isMJ;
+        this.health = 100;
+        this.critGauge = 0;
+        this.isGrounded = false;
+        this.isAttacking = false;
+        this.isCritAttacking = false;
+        this.facing = isMJ ? 1 : -1;
+      }
+
+      reset() {
+        this.x = this.startX;
+        this.y = this.startY;
+        this.velocity = { x: 0, y: 0 };
+        this.health = 100;
+        this.critGauge = 0;
+        this.isAttacking = false;
+        this.isCritAttacking = false;
+        this.facing = this.isMJ ? 1 : -1;
+      }
+
+      draw() {
+        if (this.isMJ) {
+          // Dynamic Render Based on Chosen Outfit
+          ctx.fillStyle = selectedOutfit.colorPrimary;
+          ctx.fillRect(this.x, this.y, this.width, this.height);
+
+          if (selectedOutfit.id === 'bad') {
+            // Buckles
+            ctx.fillStyle = '#cccccc';
+            ctx.fillRect(this.x + 8, this.y + 25, 28, 4);
+            ctx.fillRect(this.x + 8, this.y + 40, 28, 4);
+            // Armband & Socks
+            ctx.fillStyle = '#ff0033';
+            ctx.fillRect(this.x + 2, this.y + 30, 6, 35);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(this.x + 5, this.y + this.height - 12, 12, 12);
+            ctx.fillRect(this.x + 28, this.y + this.height - 12, 12, 12);
+          } else if (selectedOutfit.id === 'smooth') {
+            // Blue Kemeja
+            ctx.fillStyle = '#1e3c72';
+            ctx.fillRect(this.x + 14, this.y + 15, 17, 30);
+            // Topi Fedora Putih
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(this.x - 4, this.y - 8, 53, 10);
+            ctx.fillStyle = '#111';
+            ctx.fillRect(this.x + 8, this.y - 14, 28, 7);
+          } else if (selectedOutfit.id === 'thriller') {
+            // Black V Stripes
+            ctx.fillStyle = '#111111';
+            ctx.fillRect(this.x + 6, this.y + 20, 33, 8);
+            ctx.fillRect(this.x + 12, this.y + 35, 21, 8);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(this.x + 5, this.y + this.height - 12, 12, 12);
+            ctx.fillRect(this.x + 28, this.y + this.height - 12, 12, 12);
+          }
+        } else {
+          // Musuh
+          ctx.fillStyle = '#22222e';
+          ctx.fillRect(this.x, this.y, this.width, this.height);
+          ctx.fillStyle = '#ff0033';
+          const eyeX = this.facing === 1 ? this.x + 28 : this.x + 8;
+          ctx.fillRect(eyeX, this.y + 15, 8, 4);
+        }
+
+        if (this.isAttacking) {
+          ctx.fillStyle = this.isMJ ? selectedOutfit.colorAccent : '#aaaaaa';
+          const attackX = this.facing === 1 ? this.x + this.width : this.x - 38;
+          ctx.fillRect(attackX, this.y + 25, 38, 20);
+        }
+
+        if (this.isCritAttacking) {
+          ctx.fillStyle = selectedOutfit.critColor;
+          ctx.beginPath();
+          ctx.arc(this.x + this.width / 2, this.y + this.height / 2, 95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      update(enemy) {
+        this.x += this.velocity.x;
+        this.y += this.velocity.y;
+
+        if (this.y + this.height + this.velocity.y < canvas.height - 30) {
+          this.velocity.y += GRAVITY;
+          this.isGrounded = false;
+        } else {
+          this.velocity.y = 0;
+          this.y = canvas.height - 30 - this.height;
+          this.isGrounded = true;
+        }
+
+        if (this.x < 0) this.x = 0;
+        if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+
+        this.facing = this.x < enemy.x ? 1 : -1;
+
+        if (this.isMJ && this.critGauge < 100 && !gameOver && !inSelectScreen) {
+          this.critGauge += 0.08;
+          if (this.critGauge > 100) this.critGauge = 100;
+        }
+
+        if (!this.isMJ && !gameOver && !inSelectScreen) {
+          if (Math.abs(this.x - enemy.x) > 55) {
+            this.velocity.x = this.x < enemy.x ? 2.3 : -2.3;
+          } else {
+            this.velocity.x = 0;
+            if (Math.random() < 0.035) this.punch(enemy);
+          }
+        }
+
+        this.draw();
+      }
+
+      punch(enemy) {
+        if (this.isAttacking || gameOver || inSelectScreen) return;
+        initAudio();
+        this.isAttacking = true;
+
+        let damage = 6;
+        if (this.isMJ) {
+          const isPerfectBeat = beatProgress > 0.40 && beatProgress < 0.60;
+          const rText = document.getElementById('rhythmText');
+          if (isPerfectBeat) {
+            damage = 14;
+            playAudioSFX('perfect');
+            rText.textContent = "PERFECT BEAT! SMOOTH! 🔥";
+            rText.style.color = "#ffd700";
+            this.critGauge = Math.min(100, this.critGauge + 15);
+          } else {
+            rText.textContent = "BEAT HIT!";
+            rText.style.color = "#ffffff";
+          }
+        }
+
+        const attackX = this.facing === 1 ? this.x + this.width : this.x - 38;
+        if (
+          attackX < enemy.x + enemy.width &&
+          attackX + 38 > enemy.x &&
+          this.y + 20 < enemy.y + enemy.height &&
+          this.y + 50 > enemy.y
+        ) {
+          enemy.health -= damage;
+          if (enemy.health < 0) enemy.health = 0;
+        }
+
+        setTimeout(() => { this.isAttacking = false; }, 200);
+      }
+
+      useCritical(enemy) {
+        if (!this.isMJ || this.critGauge < 100 || gameOver || inSelectScreen) return;
+        initAudio();
+        this.critGauge = 0;
+        this.isCritAttacking = true;
+        playAudioSFX('crit');
+
+        enemy.health -= 40;
+        if (enemy.health < 0) enemy.health = 0;
+
+        setTimeout(() => { this.isCritAttacking = false; }, 600);
+      }
+    }
+
+    const player = new Fighter({ x: 150, y: 200, isMJ: true });
+    const opponent = new Fighter({ x: 600, y: 200, isMJ: false });
+
+    function chooseOutfit(outfit) {
+      selectedOutfit = outfit;
+      document.getElementById('p1NameDisplay').textContent = `MJ (${outfit.name})`;
+      document.getElementById('rhythmText').textContent = "TEKAN [Q / 🥊] SESUAI BEAT!";
+      inSelectScreen = false;
+      resetGame();
+    }
+
+    function resetGame() {
+      gameOver = false;
+      playedEndSFX = false;
+      player.reset();
+      opponent.reset();
+      stopSynthBGM();
+      startSynthBGM();
+    }
+
+    // Canvas Listener (Select Screen & Play Again)
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+      if (inSelectScreen) {
+        cards.forEach((card) => {
+          if (
+            clickX >= card.x && clickX <= card.x + card.width &&
+            clickY >= card.y && clickY <= card.y + card.height
+          ) {
+            chooseOutfit(card.outfit);
+          }
+        });
+        return;
+      }
+
+      if (gameOver) {
+        if (
+          clickX >= btnBox.x && clickX <= btnBox.x + btnBox.width &&
+          clickY >= btnBox.y && clickY <= btnBox.y + btnBox.height
+        ) {
+          inSelectScreen = true; // Kembali ke layar pilih outfit
+        }
+      }
+    });
+
+    // Keyboard Input
+    const keys = { a: false, d: false };
+
+    window.addEventListener('keydown', (e) => {
+      initAudio();
+
+      if (inSelectScreen) {
+        if (e.key === '1') chooseOutfit(OUTFITS[0]);
+        if (e.key === '2') chooseOutfit(OUTFITS[1]);
+        if (e.key === '3') chooseOutfit(OUTFITS[2]);
+        return;
+      }
+
+      if (gameOver) return;
+      if (e.key === 'a' || e.key === 'A') keys.a = true;
+      if (e.key === 'd' || e.key === 'D') keys.d = true;
+      if (e.key === 'w' || e.key === 'W' || e.code === 'Space') {
+        if (player.isGrounded) player.velocity.y = -14;
+      }
+      if (e.key === 'q' || e.key === 'Q') player.punch(opponent);
+      if (e.key === 'e' || e.key === 'E') player.useCritical(opponent);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'a' || e.key === 'A') keys.a = false;
+      if (e.key === 'd' || e.key === 'D') keys.d = false;
+    });
+
+    // Touch Controls
+    const bindTouch = (id, startFn, endFn) => {
+      const btn = document.getElementById(id);
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); startFn(); });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); if (endFn) endFn(); });
+      btn.addEventListener('mousedown', () => { initAudio(); startFn(); });
+      btn.addEventListener('mouseup', () => { if (endFn) endFn(); });
+    };
+
+    bindTouch('btnLeft', () => keys.a = true, () => keys.a = false);
+    bindTouch('btnRight', () => keys.d = true, () => keys.d = false);
+    bindTouch('btnDown', () => {});
+    bindTouch('btnJump', () => { if (player.isGrounded) player.velocity.y = -14; });
+    bindTouch('btnPunch', () => player.punch(opponent));
+    bindTouch('btnCrit', () => player.useCritical(opponent));
+
+    function drawStage() {
+      const grad = ctx.createRadialGradient(400, 100, 10, 400, 200, 450);
+      grad.addColorStop(0, 'rgba(255, 0, 51, 0.25)');
+      grad.addColorStop(1, 'rgba(4, 4, 6, 1)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = 'rgba(255, 0, 51, 0.15)';
+      for (let i = 0; i < 15; i++) {
+        const h = Math.sin(Date.now() * 0.005 + i) * 50 + 60;
+        ctx.fillRect(50 + i * 50, canvas.height - 30 - h, 20, h);
+      }
+
+      ctx.fillStyle = '#ff0033';
+      ctx.fillRect(0, canvas.height - 30, canvas.width, 3);
+    }
+
+    // Render Character Selection Menu
+    function drawSelectScreen() {
+      ctx.fillStyle = 'rgba(4, 4, 8, 0.92)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = '38px "Permanent Marker"';
+      ctx.fillStyle = '#ffd700';
+      ctx.textAlign = 'center';
+      ctx.fillText("SELECT YOUR ERA OUTFIT", canvas.width / 2, 65);
+
+      cards.forEach((card, index) => {
+        // Card Box
+        ctx.fillStyle = '#12121c';
+        ctx.strokeStyle = '#ff0033';
+        ctx.lineWidth = 2;
+        ctx.fillRect(card.x, card.y, card.width, card.height);
+        ctx.strokeRect(card.x, card.y, card.width, card.height);
+
+        // Preview Silhouette
+        ctx.fillStyle = card.outfit.colorPrimary;
+        ctx.fillRect(card.x + card.width / 2 - 15, card.y + 40, 30, 80);
+
+        if (card.outfit.id === 'smooth') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(card.x + card.width / 2 - 25, card.y + 30, 50, 8);
+        } else if (card.outfit.id === 'thriller') {
+          ctx.fillStyle = '#111';
+          ctx.fillRect(card.x + card.width / 2 - 10, card.y + 55, 20, 6);
+        }
+
+        // Title
+        ctx.font = 'bold 22px "Teko"';
+        ctx.fillStyle = '#ffd700';
+        ctx.fillText(`[ ${index + 1} ] ${card.outfit.name}`, card.x + card.width / 2, card.y + 165);
+
+        // Subtext Button
+        ctx.fillStyle = '#ff0033';
+        ctx.fillRect(card.x + 25, card.y + 182, card.width - 50, 32);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px "Teko"';
+        ctx.fillText("CHOOSE", card.x + card.width / 2, card.y + 203);
+      });
+    }
+
+    let playedEndSFX = false;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawStage();
+
+      if (inSelectScreen) {
+        drawSelectScreen();
+        return;
+      }
+
+      beatProgress += beatSpeed;
+      if (beatProgress > 1) beatProgress = 0;
+
+      const beatX = beatProgress * canvas.width;
+      ctx.fillStyle = '#ffd700';
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(beatX - 4, canvas.height - 25, 8, 20);
+      ctx.shadowBlur = 0;
+
+      player.velocity.x = 0;
+      if (keys.a) player.velocity.x = -4.3;
+      if (keys.d) player.velocity.x = 4.3;
+
+      player.update(opponent);
+      opponent.update(player);
+
+      document.getElementById('p1Health').style.width = player.health + '%';
+      document.getElementById('p2Health').style.width = opponent.health + '%';
+      document.getElementById('p1Crit').style.width = player.critGauge + '%';
+      document.getElementById('critStatus').textContent = `CRIT: ${Math.floor(player.critGauge)}%`;
+
+      if ((player.health <= 0 || opponent.health <= 0) && !gameOver) {
+        gameOver = true;
+        stopSynthBGM();
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(0,0,0,0.85)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.font = '55px "Permanent Marker"';
+        ctx.textAlign = 'center';
+
+        const isWin = opponent.health <= 0;
+
+        if (isWin) {
+          ctx.fillStyle = '#ffd700';
+          ctx.fillText("SHAMONE! 🔥", canvas.width / 2, 170);
+          if (!playedEndSFX) {
+            playAudioSFX('shamone');
+            playedEndSFX = true;
+          }
+        } else {
+          ctx.fillStyle = '#ff0033';
+          ctx.fillText("OWW!! 💥", canvas.width / 2, 170);
+          if (!playedEndSFX) {
+            playAudioSFX('oww');
+            playedEndSFX = true;
+          }
+        }
+
+        const btnText = isWin ? "PLAY AGAIN 🔄" : "AGAIN! 🔥";
+        const btnColor = isWin ? "#ffd700" : "#ff0033";
+
+        ctx.fillStyle = btnColor;
+        ctx.shadowColor = btnColor;
+        ctx.shadowBlur = 15;
+        ctx.fillRect(btnBox.x, btnBox.y, btnBox.width, btnBox.height);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "#000000";
+        ctx.font = 'bold 26px "Teko"';
+        ctx.fillText(btnText, canvas.width / 2, btnBox.y + 34);
+      }
+    }
+
+    animate();
+  </script>
+</body>
+</html>
